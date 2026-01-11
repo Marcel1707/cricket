@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Darts Cricket Scoreboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: rgba(255, 255, 255, 0.05);
+            --bg-glass: rgba(255, 255, 255, 0.08);
+            --border-glass: rgba(255, 255, 255, 0.1);
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b0;
+            --accent-1: #00d4ff;
+            --accent-2: #ff6b6b;
+            --accent-3: #4ade80;
+            --accent-glow: rgba(0, 212, 255, 0.4);
+            --mark-color: #ffd700;
+            --closed-color: #4ade80;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background:
+                radial-gradient(ellipse at 20% 20%, rgba(0, 212, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(255, 107, 107, 0.1) 0%, transparent 50%),
+                var(--bg-primary);
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 6px;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 400;
+        }
+
+        .game-mode-badge {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 6px 14px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 20px;
+            font-size: 0.7rem;
+            color: var(--accent-1);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 600;
+        }
+
+        /* Scoreboard */
+        .scoreboard {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+            border: 1px solid var(--border-glass);
+            border-radius: 24px;
+            backdrop-filter: blur(20px);
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Player Headers */
+        .player-headers {
+            display: grid;
+            grid-template-columns: 1fr 60px 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .player-header {
+            text-align: center;
+        }
+
+        .player-name-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: center;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+
+        .player-name-input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .player-1 .player-name-input:focus {
+            border-color: var(--accent-1);
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.15);
+        }
+
+        .player-2 .player-name-input:focus {
+            border-color: var(--accent-2);
+            box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.15);
+        }
+
+        .player-score {
+            font-size: 2.8rem;
+            font-weight: 800;
+            margin-top: 10px;
+            transition: transform 0.3s ease;
+            letter-spacing: -1px;
+        }
+
+        .player-1 .player-score {
+            color: var(--accent-1);
+            text-shadow: 0 0 40px var(--accent-glow);
+        }
+
+        .player-2 .player-score {
+            color: var(--accent-2);
+            text-shadow: 0 0 40px rgba(255, 107, 107, 0.4);
+        }
+
+        .score-label {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        .center-spacer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255, 255, 255, 0.2);
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        /* Score Grid */
+        .score-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .score-row {
+            display: grid;
+            grid-template-columns: 1fr 60px 1fr;
+            gap: 12px;
+            align-items: center;
+            padding: 6px 0;
+            border-radius: 12px;
+            transition: opacity 0.3s ease, background 0.3s ease;
+        }
+
+        .score-row.animate-in {
+            animation: slideIn 0.4s ease-out backwards;
+        }
+
+        .score-row:nth-child(1).animate-in { animation-delay: 0.1s; }
+        .score-row:nth-child(2).animate-in { animation-delay: 0.15s; }
+        .score-row:nth-child(3).animate-in { animation-delay: 0.2s; }
+        .score-row:nth-child(4).animate-in { animation-delay: 0.25s; }
+        .score-row:nth-child(5).animate-in { animation-delay: 0.3s; }
+        .score-row:nth-child(6).animate-in { animation-delay: 0.35s; }
+        .score-row:nth-child(7).animate-in { animation-delay: 0.4s; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .score-row:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .score-row.both-closed {
+            opacity: 0.4;
+        }
+
+        .target-number {
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .target-number.closed {
+            color: var(--closed-color);
+            text-shadow: 0 0 20px rgba(74, 222, 128, 0.4);
+        }
+
+        /* Mark Cells */
+        .mark-cell {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 12px;
+            transition: background 0.15s ease;
+            user-select: none;
+        }
+
+        .mark-cell:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .mark-cell:active {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .mark-cell.player-1 {
+            justify-content: flex-end;
+        }
+
+        .mark-cell.player-2 {
+            justify-content: flex-start;
+        }
+
+        .marks {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .player-1 .marks {
+            flex-direction: row-reverse;
+        }
+
+        /* Classic Cricket Mark Display */
+        .cricket-mark {
+            width: 40px;
+            height: 40px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cricket-mark .slash {
+            position: absolute;
+            width: 4px;
+            height: 28px;
+            background: var(--mark-color);
+            border-radius: 2px;
+            opacity: 0.15;
+            transition: opacity 0.2s ease, background 0.2s ease;
+        }
+
+        .cricket-mark .slash-1 {
+            transform: rotate(-45deg);
+        }
+
+        .cricket-mark .slash-2 {
+            transform: rotate(45deg);
+        }
+
+        .cricket-mark .circle {
+            position: absolute;
+            width: 36px;
+            height: 36px;
+            border: 4px solid var(--mark-color);
+            border-radius: 50%;
+            opacity: 0.15;
+            transition: opacity 0.2s ease, border-color 0.2s ease;
+        }
+
+        .cricket-mark.marks-1 .slash-1 {
+            opacity: 1;
+        }
+
+        .cricket-mark.marks-2 .slash-1,
+        .cricket-mark.marks-2 .slash-2 {
+            opacity: 1;
+        }
+
+        .cricket-mark.marks-3 .slash-1,
+        .cricket-mark.marks-3 .slash-2,
+        .cricket-mark.marks-3 .circle {
+            opacity: 1;
+        }
+
+        .cricket-mark.marks-3 .slash-1,
+        .cricket-mark.marks-3 .slash-2 {
+            background: var(--closed-color);
+        }
+
+        .cricket-mark.marks-3 .circle {
+            border-color: var(--closed-color);
+        }
+
+        .cricket-mark.just-activated .slash-1,
+        .cricket-mark.marks-2.just-activated .slash-2,
+        .cricket-mark.marks-3.just-activated .circle {
+            animation: markPop 0.3s ease;
+        }
+
+        @keyframes markPop {
+            0% { transform: scale(0.5) rotate(-45deg); opacity: 0.5; }
+            50% { transform: scale(1.3) rotate(-45deg); }
+            100% { transform: scale(1) rotate(-45deg); opacity: 1; }
+        }
+
+        .cricket-mark.marks-2.just-activated .slash-2 {
+            animation: markPop2 0.3s ease;
+        }
+
+        @keyframes markPop2 {
+            0% { transform: scale(0.5) rotate(45deg); opacity: 0.5; }
+            50% { transform: scale(1.3) rotate(45deg); }
+            100% { transform: scale(1) rotate(45deg); opacity: 1; }
+        }
+
+        .cricket-mark.marks-3.just-activated .circle {
+            animation: circlePop 0.3s ease;
+        }
+
+        @keyframes circlePop {
+            0% { transform: scale(0.5); opacity: 0.5; }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .points-earned {
+            font-size: 0.8rem;
+            font-weight: 700;
+            min-width: 36px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            padding: 4px 8px;
+            border-radius: 8px;
+        }
+
+        .points-earned.visible {
+            opacity: 1;
+        }
+
+        .player-1 .points-earned {
+            color: var(--accent-1);
+            text-align: center;
+            margin-right: 4px;
+            background: rgba(0, 212, 255, 0.1);
+        }
+
+        .player-2 .points-earned {
+            color: var(--accent-2);
+            text-align: center;
+            margin-left: 4px;
+            background: rgba(255, 107, 107, 0.1);
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            background: var(--bg-glass);
+            color: var(--text-primary);
+            border-radius: 14px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn.primary {
+            background: linear-gradient(135deg, var(--accent-1), #0099cc);
+            color: white;
+        }
+
+        .btn.primary:hover {
+            box-shadow: 0 6px 25px var(--accent-glow);
+        }
+
+        .btn.secondary {
+            background: transparent;
+            border: 2px solid var(--border-glass);
+            box-shadow: none;
+        }
+
+        .btn.secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: none;
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: linear-gradient(145deg, rgba(18, 18, 26, 0.95), rgba(10, 10, 15, 0.98));
+            border: 1px solid var(--border-glass);
+            border-radius: 28px;
+            padding: 36px 32px;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            transform: scale(0.9) translateY(20px);
+            transition: transform 0.3s ease;
+            min-width: 320px;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-overlay.show .modal-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .modal-subtitle {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 28px;
+        }
+
+        .mode-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 28px;
+        }
+
+        .mode-option {
+            padding: 18px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+        }
+
+        .mode-option:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .mode-option.selected {
+            border-color: var(--accent-1);
+            background: rgba(0, 212, 255, 0.08);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
+        }
+
+        .mode-option-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .mode-option-desc {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        /* Winner Overlay */
+        .winner-title {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .winner-name {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-3), var(--accent-1));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .winner-score {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 28px;
+        }
+
+        /* Confetti */
+        .confetti {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1001;
+        }
+
+        .confetti-piece {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            opacity: 0;
+        }
+
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* Score Animation */
+        @keyframes scoreBump {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        .score-bump {
+            animation: scoreBump 0.3s ease;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .container {
+                padding: 16px;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .subtitle {
+                font-size: 0.85rem;
+            }
+
+            .game-mode-badge {
+                font-size: 0.65rem;
+                padding: 5px 12px;
+            }
+
+            .scoreboard {
+                padding: 16px;
+                border-radius: 20px;
+            }
+
+            .player-headers {
+                grid-template-columns: 1fr 50px 1fr;
+            }
+
+            .player-score {
+                font-size: 2.2rem;
+            }
+
+            .player-name-input {
+                padding: 8px 10px;
+                font-size: 0.9rem;
+            }
+
+            .score-row {
+                grid-template-columns: 1fr 50px 1fr;
+            }
+
+            .target-number {
+                font-size: 1.1rem;
+            }
+
+            .cricket-mark {
+                width: 32px;
+                height: 32px;
+            }
+
+            .cricket-mark .slash {
+                width: 3px;
+                height: 22px;
+            }
+
+            .cricket-mark .circle {
+                width: 28px;
+                height: 28px;
+                border-width: 3px;
+            }
+
+            .points-earned {
+                font-size: 0.7rem;
+                min-width: 32px;
+                padding: 3px 6px;
+            }
+
+            .btn {
+                padding: 12px 20px;
+                font-size: 0.9rem;
+            }
+
+            .modal-card {
+                margin: 16px;
+                min-width: auto;
+                padding: 28px 24px;
+            }
+
+            .modal-title {
+                font-size: 1.4rem;
+            }
+
+            .mode-option {
+                padding: 14px 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+
+    <div class="container">
+        <header>
+            <h1>Cricket</h1>
+            <p class="subtitle">Tap marks to score</p>
+            <div class="game-mode-badge" id="mode-badge">Classic Mode</div>
+        </header>
+
+        <div class="scoreboard">
+            <div class="player-headers">
+                <div class="player-header player-1">
+                    <input type="text" class="player-name-input" id="player1-name" value="Player 1" maxlength="12">
+                    <div class="player-score" id="player1-score">0</div>
+                    <div class="score-label">Points</div>
+                </div>
+                <div class="center-spacer">VS</div>
+                <div class="player-header player-2">
+                    <input type="text" class="player-name-input" id="player2-name" value="Player 2" maxlength="12">
+                    <div class="player-score" id="player2-score">0</div>
+                    <div class="score-label">Points</div>
+                </div>
+            </div>
+
+            <div class="score-grid" id="score-grid">
+                <!-- Generated by JavaScript -->
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn secondary" id="undo-btn" disabled>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 10h10a5 5 0 0 1 5 5v2M3 10l5-5M3 10l5 5"/>
+                </svg>
+                Undo
+            </button>
+            <button class="btn primary" id="new-game-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 11-9-9M21 3v6h-6"/>
+                </svg>
+                New Game
+            </button>
+        </div>
+    </div>
+
+    <!-- New Game Modal -->
+    <div class="modal-overlay" id="new-game-modal">
+        <div class="modal-card">
+            <div class="modal-title">New Game</div>
+            <div class="modal-subtitle">Select game mode</div>
+            <div class="mode-options">
+                <div class="mode-option selected" data-mode="classic">
+                    <div class="mode-option-title">Classic</div>
+                    <div class="mode-option-desc">Standard cricket: 20, 19, 18, 17, 16, 15, Bull</div>
+                </div>
+                <div class="mode-option" data-mode="random">
+                    <div class="mode-option-title">Random</div>
+                    <div class="mode-option-desc">7 randomly selected numbers each game</div>
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn secondary" id="cancel-new-game">Cancel</button>
+                <button class="btn primary" id="start-new-game">Start Game</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Winner Modal -->
+    <div class="modal-overlay" id="winner-overlay">
+        <div class="modal-card">
+            <div class="winner-title">Winner</div>
+            <div class="winner-name" id="winner-name">Player 1</div>
+            <div class="winner-score" id="winner-score">Score: 0</div>
+            <button class="btn primary" id="play-again-btn">Play Again</button>
+        </div>
+    </div>
+
+    <div class="confetti" id="confetti"></div>
+
+    <script>
+        // Game State
+        const CLASSIC_NUMBERS = [20, 19, 18, 17, 16, 15, 'B'];
+        const ALL_DART_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+
+        let gameState = {
+            mode: 'classic',
+            numbers: [...CLASSIC_NUMBERS],
+            players: {
+                1: { name: 'Player 1', marks: {}, score: 0, pointsPerNumber: {} },
+                2: { name: 'Player 2', marks: {}, score: 0, pointsPerNumber: {} }
+            },
+            history: []
+        };
+
+        let selectedMode = 'classic';
+
+        // DOM Elements
+        const scoreGrid = document.getElementById('score-grid');
+        const player1Score = document.getElementById('player1-score');
+        const player2Score = document.getElementById('player2-score');
+        const player1Name = document.getElementById('player1-name');
+        const player2Name = document.getElementById('player2-name');
+        const undoBtn = document.getElementById('undo-btn');
+        const newGameBtn = document.getElementById('new-game-btn');
+        const winnerOverlay = document.getElementById('winner-overlay');
+        const winnerName = document.getElementById('winner-name');
+        const winnerScore = document.getElementById('winner-score');
+        const playAgainBtn = document.getElementById('play-again-btn');
+        const confettiContainer = document.getElementById('confetti');
+        const modeBadge = document.getElementById('mode-badge');
+        const newGameModal = document.getElementById('new-game-modal');
+        const modeOptions = document.querySelectorAll('.mode-option');
+        const cancelNewGame = document.getElementById('cancel-new-game');
+        const startNewGame = document.getElementById('start-new-game');
+
+        // Initialize game
+        function initGame(animate = true) {
+            // Reset marks and points for current numbers
+            gameState.numbers.forEach(num => {
+                gameState.players[1].marks[num] = 0;
+                gameState.players[2].marks[num] = 0;
+                gameState.players[1].pointsPerNumber[num] = 0;
+                gameState.players[2].pointsPerNumber[num] = 0;
+            });
+            gameState.players[1].score = 0;
+            gameState.players[2].score = 0;
+            gameState.history = [];
+
+            renderScoreGrid(animate);
+            updateScores();
+            updateModeBadge();
+            undoBtn.disabled = true;
+            winnerOverlay.classList.remove('show');
+        }
+
+        // Update mode badge
+        function updateModeBadge() {
+            modeBadge.textContent = gameState.mode === 'classic' ? 'Classic Mode' : 'Random Mode';
+        }
+
+        // Generate random numbers for random mode
+        function generateRandomNumbers() {
+            const shuffled = [...ALL_DART_NUMBERS].sort(() => Math.random() - 0.5);
+            const selected = shuffled.slice(0, 6);
+            // Add Bull and sort descending
+            selected.push('B');
+            selected.sort((a, b) => {
+                if (a === 'B') return 1;
+                if (b === 'B') return -1;
+                return b - a;
+            });
+            return selected;
+        }
+
+        // Render the score grid
+        function renderScoreGrid(animate = true) {
+            scoreGrid.innerHTML = '';
+
+            gameState.numbers.forEach(num => {
+                const row = document.createElement('div');
+                row.className = 'score-row' + (animate ? ' animate-in' : '');
+                row.dataset.number = num;
+
+                const p1Closed = gameState.players[1].marks[num] >= 3;
+                const p2Closed = gameState.players[2].marks[num] >= 3;
+
+                if (p1Closed && p2Closed) {
+                    row.classList.add('both-closed');
+                }
+
+                row.innerHTML = `
+                    <div class="mark-cell player-1" data-player="1" data-number="${num}">
+                        <span class="points-earned" id="points-1-${num}"></span>
+                        <div class="marks">
+                            ${renderMarks(1, num)}
+                        </div>
+                    </div>
+                    <div class="target-number ${p1Closed && p2Closed ? 'closed' : ''}">${num === 'B' ? 'BULL' : num}</div>
+                    <div class="mark-cell player-2" data-player="2" data-number="${num}">
+                        <div class="marks">
+                            ${renderMarks(2, num)}
+                        </div>
+                        <span class="points-earned" id="points-2-${num}"></span>
+                    </div>
+                `;
+
+                scoreGrid.appendChild(row);
+            });
+
+            // Add click handlers
+            document.querySelectorAll('.mark-cell').forEach(cell => {
+                cell.addEventListener('click', handleMarkClick);
+            });
+
+            updatePointsDisplay();
+        }
+
+        // Render marks for a player/number (classic cricket style)
+        function renderMarks(player, number, justActivated = false) {
+            const marks = gameState.players[player].marks[number] || 0;
+            const justActivatedClass = justActivated ? 'just-activated' : '';
+
+            return `
+                <div class="cricket-mark marks-${marks} ${justActivatedClass}">
+                    <div class="slash slash-1"></div>
+                    <div class="slash slash-2"></div>
+                    <div class="circle"></div>
+                </div>
+            `;
+        }
+
+        // Update a single cell's marks without re-rendering everything
+        function updateCellMarks(player, number, justActivated = false) {
+            const cell = document.querySelector(`.mark-cell[data-player="${player}"][data-number="${number}"]`);
+            if (!cell) return;
+
+            const marksContainer = cell.querySelector('.marks');
+            if (marksContainer) {
+                marksContainer.innerHTML = renderMarks(player, number, justActivated);
+            }
+
+            // Update row state
+            const row = cell.closest('.score-row');
+            if (row) {
+                const p1Closed = gameState.players[1].marks[number] >= 3;
+                const p2Closed = gameState.players[2].marks[number] >= 3;
+
+                row.classList.toggle('both-closed', p1Closed && p2Closed);
+
+                const targetNum = row.querySelector('.target-number');
+                if (targetNum) {
+                    targetNum.classList.toggle('closed', p1Closed && p2Closed);
+                }
+            }
+        }
+
+        // Handle mark click
+        function handleMarkClick(e) {
+            const cell = e.currentTarget;
+            const player = parseInt(cell.dataset.player);
+            const number = cell.dataset.number === 'B' ? 'B' : parseInt(cell.dataset.number);
+
+            const currentMarks = gameState.players[player].marks[number];
+            const currentPointsForNumber = gameState.players[player].pointsPerNumber[number] || 0;
+            const opponent = player === 1 ? 2 : 1;
+            const opponentClosed = gameState.players[opponent].marks[number] >= 3;
+
+            // Save state for undo
+            gameState.history.push({
+                player,
+                number,
+                marks: currentMarks,
+                pointsForNumber: currentPointsForNumber,
+                score1: gameState.players[1].score,
+                score2: gameState.players[2].score
+            });
+            undoBtn.disabled = false;
+
+            // Increment mark
+            if (currentMarks < 3) {
+                gameState.players[player].marks[number] = currentMarks + 1;
+                // Update only this cell with animation
+                updateCellMarks(player, number, true);
+            } else if (!opponentClosed) {
+                // Closed but opponent hasn't - score points
+                const points = number === 'B' ? 25 : number;
+                gameState.players[player].score += points;
+                gameState.players[player].pointsPerNumber[number] = currentPointsForNumber + points;
+            }
+
+            updatePointsDisplay();
+            updateScores();
+            checkWinner();
+            saveGame();
+        }
+
+        // Update points display
+        function updatePointsDisplay() {
+            gameState.numbers.forEach(num => {
+                [1, 2].forEach(player => {
+                    const elem = document.getElementById(`points-${player}-${num}`);
+                    if (elem) {
+                        const earnedPoints = gameState.players[player].pointsPerNumber[num] || 0;
+
+                        // Only show points that have actually been earned
+                        if (earnedPoints > 0) {
+                            elem.textContent = `+${earnedPoints}`;
+                            elem.classList.add('visible');
+                        } else {
+                            elem.textContent = '';
+                            elem.classList.remove('visible');
+                        }
+                    }
+                });
+            });
+        }
+
+        // Update score displays
+        function updateScores() {
+            const oldScore1 = parseInt(player1Score.textContent);
+            const oldScore2 = parseInt(player2Score.textContent);
+
+            player1Score.textContent = gameState.players[1].score;
+            player2Score.textContent = gameState.players[2].score;
+
+            if (gameState.players[1].score !== oldScore1) {
+                player1Score.classList.remove('score-bump');
+                void player1Score.offsetWidth; // Trigger reflow
+                player1Score.classList.add('score-bump');
+            }
+            if (gameState.players[2].score !== oldScore2) {
+                player2Score.classList.remove('score-bump');
+                void player2Score.offsetWidth; // Trigger reflow
+                player2Score.classList.add('score-bump');
+            }
+        }
+
+        // Check for winner
+        function checkWinner() {
+            [1, 2].forEach(player => {
+                const allClosed = gameState.numbers.every(num =>
+                    gameState.players[player].marks[num] >= 3
+                );
+
+                if (allClosed) {
+                    const opponent = player === 1 ? 2 : 1;
+                    if (gameState.players[player].score >= gameState.players[opponent].score) {
+                        showWinner(player);
+                    }
+                }
+            });
+        }
+
+        // Show winner overlay
+        function showWinner(player) {
+            const name = player === 1 ? player1Name.value : player2Name.value;
+            winnerName.textContent = name;
+            winnerScore.textContent = `Score: ${gameState.players[player].score} - ${gameState.players[player === 1 ? 2 : 1].score}`;
+            winnerOverlay.classList.add('show');
+            createConfetti();
+        }
+
+        // Create confetti animation
+        function createConfetti() {
+            confettiContainer.innerHTML = '';
+            const colors = ['#00d4ff', '#ff6b6b', '#4ade80', '#ffd700', '#ff69b4', '#00ff88'];
+
+            for (let i = 0; i < 100; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = Math.random() * 100 + '%';
+                piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                piece.style.width = (Math.random() * 10 + 5) + 'px';
+                piece.style.height = (Math.random() * 10 + 5) + 'px';
+                piece.style.animation = `confettiFall ${Math.random() * 2 + 2}s linear ${Math.random() * 0.5}s forwards`;
+                confettiContainer.appendChild(piece);
+            }
+
+            setTimeout(() => confettiContainer.innerHTML = '', 4000);
+        }
+
+        // Undo last action
+        function undo() {
+            if (gameState.history.length === 0) return;
+
+            const last = gameState.history.pop();
+            gameState.players[last.player].marks[last.number] = last.marks;
+            gameState.players[last.player].pointsPerNumber[last.number] = last.pointsForNumber;
+            gameState.players[1].score = last.score1;
+            gameState.players[2].score = last.score2;
+
+            undoBtn.disabled = gameState.history.length === 0;
+
+            // Only update the affected cell
+            updateCellMarks(last.player, last.number);
+            updatePointsDisplay();
+            updateScores();
+            saveGame();
+        }
+
+        // Show new game modal
+        function showNewGameModal() {
+            selectedMode = gameState.mode;
+            modeOptions.forEach(opt => {
+                opt.classList.toggle('selected', opt.dataset.mode === selectedMode);
+            });
+            newGameModal.classList.add('show');
+        }
+
+        // Hide new game modal
+        function hideNewGameModal() {
+            newGameModal.classList.remove('show');
+        }
+
+        // Start new game with selected mode
+        function startGame() {
+            gameState.mode = selectedMode;
+            if (gameState.mode === 'random') {
+                gameState.numbers = generateRandomNumbers();
+            } else {
+                gameState.numbers = [...CLASSIC_NUMBERS];
+            }
+            hideNewGameModal();
+            initGame(true);
+            saveGame();
+        }
+
+        // Save game to localStorage
+        function saveGame() {
+            gameState.players[1].name = player1Name.value;
+            gameState.players[2].name = player2Name.value;
+            localStorage.setItem('dartsCricket', JSON.stringify(gameState));
+        }
+
+        // Load game from localStorage
+        function loadGame() {
+            const saved = localStorage.getItem('dartsCricket');
+            if (saved) {
+                const loaded = JSON.parse(saved);
+                gameState = loaded;
+                player1Name.value = loaded.players[1].name || 'Player 1';
+                player2Name.value = loaded.players[2].name || 'Player 2';
+
+                // Ensure pointsPerNumber exists (backwards compatibility)
+                if (!gameState.players[1].pointsPerNumber) {
+                    gameState.players[1].pointsPerNumber = {};
+                }
+                if (!gameState.players[2].pointsPerNumber) {
+                    gameState.players[2].pointsPerNumber = {};
+                }
+                gameState.numbers.forEach(num => {
+                    if (gameState.players[1].pointsPerNumber[num] === undefined) {
+                        gameState.players[1].pointsPerNumber[num] = 0;
+                    }
+                    if (gameState.players[2].pointsPerNumber[num] === undefined) {
+                        gameState.players[2].pointsPerNumber[num] = 0;
+                    }
+                });
+            }
+            renderScoreGrid(false);
+            updateScores();
+            updateModeBadge();
+            undoBtn.disabled = gameState.history.length === 0;
+        }
+
+        // Event listeners
+        undoBtn.addEventListener('click', undo);
+        newGameBtn.addEventListener('click', showNewGameModal);
+        playAgainBtn.addEventListener('click', () => {
+            winnerOverlay.classList.remove('show');
+            showNewGameModal();
+        });
+
+        player1Name.addEventListener('change', saveGame);
+        player2Name.addEventListener('change', saveGame);
+
+        modeOptions.forEach(opt => {
+            opt.addEventListener('click', () => {
+                selectedMode = opt.dataset.mode;
+                modeOptions.forEach(o => o.classList.toggle('selected', o === opt));
+            });
+        });
+
+        cancelNewGame.addEventListener('click', hideNewGameModal);
+        startNewGame.addEventListener('click', startGame);
+
+        // Close modal on backdrop click
+        newGameModal.addEventListener('click', (e) => {
+            if (e.target === newGameModal) {
+                hideNewGameModal();
+            }
+        });
+
+        // Initialize
+        loadGame();
+    </script>
+</body>
+</html>
